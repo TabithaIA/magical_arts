@@ -180,7 +180,7 @@
             <p id="loader-msg" class="text-xl text-zinc-300 font-hand">Detectando archivo .json en la misma carpeta...</p>
             <div id="loader-manual" class="hidden pt-2 space-y-3">
                 <p class="text-sm text-zinc-400">
-                    Si abriste este archivo directamente con doble clic (<code>file://</code>), el navegador bloquea la lectura automática de carpetas por seguridad. Puedes seleccionar tu archivo <code>.json</code> aquí abajo o usar un servidor local (como Live Server o <code>python -m http.server</code>):
+                    Los mods se descargan aparte desde <strong><a href="https://tabithaia.github.io/magical_arts/omorimods.html">click me</a></strong>
                 </p>
                 <button onclick="document.getElementById('manual-json-input').click()" class="omori-btn px-5 py-2 text-xl border-sky-400 text-sky-300">
                     Cargar archivo .json
@@ -1327,8 +1327,8 @@
             if (found && found.data) {
                 startGameWithData(found.data);
             } else {
-                document.getElementById("loader-title").textContent = "NO SE ENCONTRÓ .JSON";
-                document.getElementById("loader-msg").textContent = "No se pudo detectar automáticamente un archivo .json en esta carpeta.";
+                document.getElementById("loader-title").textContent = "INPORTA UN MOD";
+                document.getElementById("loader-msg").textContent = "Se necesita un archivo .json para continuar.";
                 document.getElementById("loader-manual").classList.remove("hidden");
             }
         });
