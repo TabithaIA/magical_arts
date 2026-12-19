@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OMORI Player</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: VT323 (Pixel/Retro) & Patrick Hand (Sketch) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=VT323&display=swap" rel="stylesheet">
+
+    <style>
+        /* === VARIABLES & ESTÉTICA OMORI === */
+        :root {
+            --bg-dark: #09090b;
+            --omori-hp: #ff4769;
+            --omori-juice: #38bdf8;
+            --omori-happy: #facc15;
+            --omori-sad: #3b82f6;
+            --omori-angry: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'VT323', monospace;
+            background-color: var(--bg-dark);
+            color: #ffffff;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        .font-hand {
+            font-family: 'Patrick Hand', cursive, sans-serif;
+        }
+
+        .omori-box {
+            background-color: #000000;
+            border: 3px solid #ffffff;
+            box-shadow: 0 0 0 3px #000000, inset 0 0 0 2px #000000, 0 0 0 5px rgba(255, 255, 255, 0.18);
+            border-radius: 2px;
+        }
+
+        .omori-btn {
+            background-color: #000000;
+            color: #ffffff;
+            border: 2px solid #ffffff;
+            box-shadow: 3px 3px 0px #ffffff;
+            transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.08s ease;
+            cursor: pointer;
+            font-family: 'VT323', monospace;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .omori-btn:hover:not(:disabled) {
+            background-color: #ffffff;
+            color: #000000;
+            transform: translate(-1px, -1px);
+            box-shadow: 4px 4px 0px #71717a;
+        }
+
+        .omori-btn:active:not(:disabled) {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0px #ffffff;
+        }
+
+        .omori-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* === ESCENARIOS PREDEFINIDOS === */
+        .bg-whitespace {
+            background-color: #f8fafc;
+            background-image:
+                linear-gradient(rgba(0, 0, 0, 0.07) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 0, 0, 0.07) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        .bg-vastforest {
+            background: linear-gradient(180deg, #160c2e 0%, #2d1b69 48%, #4a238a 75%, #16304f 100%);
+        }
+
+        .bg-playground {
+            background: linear-gradient(180deg, #fb7185 0%, #f472b6 36%, #a78bfa 70%, #38bdf8 100%);
+        }
+
+        .bg-psychedelic {
+            background: linear-gradient(-45deg, #09090b, #4c1d95, #be185d, #1e3a8a);
+            background-size: 400% 400%;
+            animation: psyGradient 12s ease infinite;
+        }
+
+        @keyframes psyGradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* === ANIMACIONES === */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-10px) rotate(-1deg); }
+            40% { transform: translateX(10px) rotate(1deg); }
+            60% { transform: translateX(-7px); }
+            80% { transform: translateX(7px); }
+        }
+        .animate-shake {
+            animation: shake 0.35s cubic-bezier(.36, .07, .19, .97) both;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translate(-50%, 0) scale(1.25); }
+            100% { opacity: 0; transform: translate(-50%, -60px) scale(0.9); }
+        }
+        .damage-popup {
+            position: absolute;
+            left: 50%;
+            top: 20%;
+            font-size: 2.4rem;
+            font-weight: bold;
+            text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+            pointer-events: none;
+            z-index: 60;
+            white-space: nowrap;
+            animation: floatUp 0.95s ease-out forwards;
+        }
+
+        /* Colores por emoción */
+        .emo-NEUTRAL { border-color: #d4d4d8 !important; background-color: #18181b; }
+        .emo-FELIZ   { border-color: #facc15 !important; background-color: #422006; }
+        .emo-TRISTE  { border-color: #3b82f6 !important; background-color: #172554; }
+        .emo-ENOJADO { border-color: #ef4444 !important; background-color: #450a0a; }
+
+        .emo-badge-NEUTRAL { background: #e4e4e7; color: #000; }
+        .emo-badge-FELIZ   { background: #facc15; color: #000; }
+        .emo-badge-TRISTE  { background: #3b82f6; color: #fff; }
+        .emo-badge-ENOJADO { background: #ef4444; color: #fff; }
+
+        .enemy-card-selectable {
+            cursor: pointer;
+            transition: transform 0.12s ease;
+        }
+        .enemy-card-selectable:hover {
+            transform: scale(1.04);
+        }
+        .enemy-targeted {
+            outline: 3px solid #facc15;
+            outline-offset: 6px;
+            background-color: rgba(250, 204, 21, 0.14);
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: #fff; border: 1px solid #000; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- PANTALLA DE CARGA / ERROR SI NO SE DETECTA .JSON -->
+    <div id="loader-overlay" class="fixed inset-0 bg-black z-[100] flex flex-col items-center justify-center p-6 text-center space-y-5">
+        <div class="omori-box p-6 max-w-lg w-full space-y-4">
+            <h2 id="loader-title" class="text-3xl sm:text-4xl tracking-widest font-bold">BUSCANDO JUEGO...</h2>
+            <p id="loader-msg" class="text-xl text-zinc-300 font-hand">Detectando archivo .json en la misma carpeta...</p>
+            <div id="loader-manual" class="hidden pt-2 space-y-3">
+                <p class="text-sm text-zinc-400">
+                    Si abriste este archivo directamente con doble clic (<code>file://</code>), el navegador bloquea la lectura automática de carpetas por seguridad. Puedes seleccionar tu archivo <code>.json</code> aquí abajo o usar un servidor local (como Live Server o <code>python -m http.server</code>):
+                </p>
+                <button onclick="document.getElementById('manual-json-input').click()" class="omori-btn px-5 py-2 text-xl border-sky-400 text-sky-300">
+                    Cargar archivo .json
+                </button>
+                <input type="file" id="manual-json-input" accept=".json,application/json" onchange="handleManualJson(event)" class="hidden">
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================= -->
+    <!-- CONTENIDO PRINCIPAL (SIN EDITOR NI BARRA DE MODOS)      -->
+    <!-- ======================================================= -->
+    <main class="flex-1 flex flex-col relative min-h-screen">
+
+        <!-- ======================================================= -->
+        <!-- MODO MAPA / EXPLORACIÓN (PANTALLA INICIAL)              -->
+        <!-- ======================================================= -->
+        <section id="mode-map" class="hidden flex-1 flex flex-col items-center justify-center p-3 sm:p-5 gap-3 min-h-screen">
+            <div class="omori-box px-4 py-1.5 text-center max-w-[800px] w-full flex flex-wrap justify-between items-center gap-2">
+                <span class="text-lg">Muévete con <strong>WASD</strong> o <strong>Flechas</strong></span>
+                <span class="text-sm text-yellow-300"></span>
+            </div>
+
+            <!-- Contenedor del mapa (800x450 lógicos) -->
+            <div id="map-viewport" class="relative border-4 border-white overflow-hidden shadow-2xl bg-cover bg-center" style="width: 100%; max-width: 800px; aspect-ratio: 16 / 9;">
+                <div id="map-world" class="absolute inset-0"></div>
+            </div>
+
+            <!-- Controles táctiles para móvil -->
+            <div class="grid grid-cols-3 gap-2 w-44 sm:hidden select-none">
+                <div></div>
+                <button ontouchstart="setVirtualKey('up', true); event.preventDefault();" ontouchend="setVirtualKey('up', false)" onmousedown="setVirtualKey('up', true)" onmouseup="setVirtualKey('up', false)" class="omori-btn py-2 text-xl">▲</button>
+                <div></div>
+                <button ontouchstart="setVirtualKey('left', true); event.preventDefault();" ontouchend="setVirtualKey('left', false)" onmousedown="setVirtualKey('left', true)" onmouseup="setVirtualKey('left', false)" class="omori-btn py-2 text-xl">◀</button>
+                <button ontouchstart="setVirtualKey('down', true); event.preventDefault();" ontouchend="setVirtualKey('down', false)" onmousedown="setVirtualKey('down', true)" onmouseup="setVirtualKey('down', false)" class="omori-btn py-2 text-xl">▼</button>
+                <button ontouchstart="setVirtualKey('right', true); event.preventDefault();" ontouchend="setVirtualKey('right', false)" onmousedown="setVirtualKey('right', true)" onmouseup="setVirtualKey('right', false)" class="omori-btn py-2 text-xl">▶</button>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- MODO HISTORIA / DIÁLOGO                                 -->
+        <!-- ======================================================= -->
+        <section id="mode-story" class="hidden flex-1 flex flex-col justify-between p-4 sm:p-6 min-h-screen relative bg-cover bg-center">
+            <div class="flex-1 flex flex-col md:flex-row items-center justify-around gap-6 py-4">
+                <div id="story-characters-row" class="flex flex-wrap justify-center gap-3"></div>
+                <div id="story-enemy-spot" class="flex flex-wrap justify-center gap-3 animate-float"></div>
+            </div>
+
+            <div class="max-w-4xl w-full mx-auto space-y-3">
+                <div id="story-battle-cta" class="hidden flex justify-center">
+                    <button onclick="switchMode('battle')" class="omori-btn px-6 py-2.5 text-2xl bg-red-900 border-yellow-300 text-yellow-200 animate-bounce">
+                        ¡IR A LA PELEA!
+                    </button>
+                </div>
+
+                <div class="omori-box p-4 sm:p-5 flex gap-4 items-center cursor-pointer" onclick="advanceDialogue()">
+                    <div id="story-portrait" class="w-20 h-20 sm:w-24 sm:h-24 border-2 border-white bg-black flex-shrink-0 overflow-hidden flex items-center justify-center"></div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span id="story-speaker-box" class="bg-white text-black px-2 py-0.5 text-lg font-bold tracking-wide">OMORI</span>
+                            <span id="story-progress" class="text-sm text-zinc-400">1 / 1</span>
+                        </div>
+                        <p id="story-text" class="text-xl sm:text-2xl leading-snug font-hand min-h-[3.2rem]"></p>
+                        <div class="text-right text-xs text-zinc-400 mt-1">Clic, Enter o Espacio para continuar ▼</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- MODO BATALLA ESTILO OMORI                               -->
+        <!-- ======================================================= -->
+        <section id="mode-battle" class="hidden flex-1 flex flex-col justify-between p-3 sm:p-4 min-h-screen relative bg-cover bg-center gap-3">
+            <div class="max-w-5xl w-full mx-auto">
+                <div class="omori-box px-4 py-2 text-center">
+                    <p id="battle-log" class="text-xl sm:text-2xl font-hand text-white">¡Prepárate para la batalla!</p>
+                </div>
+            </div>
+
+            <div id="battle-arena" class="flex-1 flex flex-wrap items-center justify-center gap-4 sm:gap-8 py-2 relative min-h-[210px]">
+                <div id="battle-enemies-row" class="flex flex-wrap items-end justify-center gap-4 sm:gap-8 w-full"></div>
+            </div>
+
+            <div class="max-w-6xl w-full mx-auto space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <div class="flex items-center gap-2">
+                        <span id="battle-phase-badge" class="text-sm px-2.5 py-0.5 bg-black border-2 border-white text-sky-300">
+                            FASE: PLANIFICACIÓN
+                        </span>
+                        <span class="text-base bg-black/80 px-2 py-0.5 border border-zinc-600">
+                            Turno de: <strong id="active-char-name" class="text-yellow-300">OMORI</strong>
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="queue-progress-text" class="text-sm bg-black/80 px-2 py-0.5 border border-zinc-600 text-zinc-200"></span>
+                        <button id="prev-player-btn" onclick="goBackPreviousPlayer()" class="hidden omori-btn px-3 py-0.5 text-sm border-yellow-300 text-yellow-200">
+                            ← Cambiar jugador anterior
+                        </button>
+                    </div>
+                </div>
+
+                <div id="battle-menu-container" class="omori-box p-3">
+                    <div id="action-main-menu" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <button onclick="startTargetSelection({ kind: 'attack' })" class="omori-btn py-2 px-3 text-xl">ATACA</button>
+                        <button onclick="openSkillsMenu()" class="omori-btn py-2 px-3 text-xl">HABILIDAD</button>
+                        <button onclick="openEmotionMenu()" class="omori-btn py-2 px-3 text-xl">EMOCIÓN</button>
+                        <button onclick="queuePlayerAction({ kind: 'guard' })" class="omori-btn py-2 px-3 text-xl">GUARDAR</button>
+                    </div>
+
+                    <div id="action-skills-menu" class="hidden space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-lg text-sky-300">Elige una habilidad:</span>
+                            <button onclick="closeSubMenus()" class="omori-btn px-3 py-0.5 text-sm">Volver</button>
+                        </div>
+                        <div id="skills-buttons-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2"></div>
+                    </div>
+
+                    <div id="action-emotion-menu" class="hidden space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-lg text-yellow-300">Cambiar emoción (Feliz &gt; Enojado &gt; Triste &gt; Feliz):</span>
+                            <button onclick="closeSubMenus()" class="omori-btn px-3 py-0.5 text-sm">Volver</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button onclick="queuePlayerAction({ kind: 'emotion', emotion: 'FELIZ' })" class="omori-btn py-2 text-lg border-yellow-400 text-yellow-300">FELIZ</button>
+                            <button onclick="queuePlayerAction({ kind: 'emotion', emotion: 'ENOJADO' })" class="omori-btn py-2 text-lg border-red-400 text-red-300">ENOJADO</button>
+                            <button onclick="queuePlayerAction({ kind: 'emotion', emotion: 'TRISTE' })" class="omori-btn py-2 text-lg border-blue-400 text-blue-300">TRISTE</button>
+                        </div>
+                    </div>
+
+                    <div id="action-target-menu" class="hidden space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-lg text-yellow-300">Elige un enemigo objetivo (clic en la arena o aquí):</span>
+                            <button onclick="cancelTargetSelection()" class="omori-btn px-3 py-0.5 text-sm">Cancelar</button>
+                        </div>
+                        <div id="target-buttons-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2"></div>
+                    </div>
+                </div>
+
+                <div id="battle-party-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3"></div>
+            </div>
+
+            <div id="battle-result-overlay" class="hidden absolute inset-0 bg-black/85 z-50 flex flex-col items-center justify-center p-6 text-center space-y-5">
+                <h2 id="battle-result-title" class="text-5xl sm:text-7xl font-bold tracking-widest">¡VICTORIA!</h2>
+                <p id="battle-result-sub" class="text-2xl text-zinc-300 font-hand">El grupo ha ganado la batalla.</p>
+                <div class="flex flex-wrap gap-3 justify-center">
+                    <button onclick="startBattle()" class="omori-btn px-6 py-2.5 text-2xl border-green-400 text-green-300">Reintentar</button>
+                    <button onclick="switchMode('map')" class="omori-btn px-6 py-2.5 text-2xl border-sky-400 text-sky-300">Volver al Mapa</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ======================================================= -->
+    <!-- LÓGICA DEL JUEGO                                        -->
+    <!-- ======================================================= -->
+    <script>
+        "use strict";
+
+        const MAP_LOGICAL_W = 800;
+        const MAP_LOGICAL_H = 450;
+
+        /* -------------------------------------------------------
+           1. UTILIDADES GENERALES
+        ------------------------------------------------------- */
+        function escapeHtml(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function delay(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function getDefaultSVG(type) {
+            const key = String(type || "").toUpperCase();
+            if (key === "OMORI") {
+                return `<svg viewBox="0 0 100 100" class="w-full h-full"><rect width="100" height="100" fill="#fff"/><circle cx="50" cy="48" r="28" fill="#fff" stroke="#000" stroke-width="5"/><path d="M22 40 Q50 10 78 40 L80 28 Q50 2 20 28 Z" fill="#000"/><circle cx="38" cy="48" r="4" fill="#000"/><circle cx="62" cy="48" r="4" fill="#000"/><line x1="42" y1="62" x2="58" y2="62" stroke="#000" stroke-width="3"/><rect x="35" y="76" width="30" height="24" fill="#000"/></svg>`;
+            }
+            if (key === "AUBREY") {
+                return `<svg viewBox="0 0 100 100" class="w-full h-full"><rect width="100" height="100" fill="#f3e8ff"/><circle cx="50" cy="50" r="27" fill="#fff" stroke="#000" stroke-width="4"/><path d="M20 45 Q50 8 80 45 L84 85 L70 85 L70 50 L30 50 L30 85 L16 85 Z" fill="#1e1b4b"/><path d="M32 22 L42 15 L50 24 L58 15 L68 22" fill="#2dd4bf" stroke="#000" stroke-width="2"/><circle cx="39" cy="50" r="4" fill="#000"/><circle cx="61" cy="50" r="4" fill="#000"/><path d="M44 62 Q50 67 56 62" fill="none" stroke="#000" stroke-width="3"/></svg>`;
+            }
+            if (key === "KEL") {
+                return `<svg viewBox="0 0 100 100" class="w-full h-full"><rect width="100" height="100" fill="#ffedd5"/><circle cx="50" cy="50" r="27" fill="#fff" stroke="#000" stroke-width="4"/><path d="M22 42 Q50 10 78 42 L76 26 Q50 6 24 26 Z" fill="#3b0764"/><circle cx="39" cy="50" r="4" fill="#000"/><circle cx="61" cy="50" r="4" fill="#000"/><path d="M40 61 Q50 72 60 61" fill="none" stroke="#000" stroke-width="3"/></svg>`;
+            }
+            if (key === "HERO") {
+                return `<svg viewBox="0 0 100 100" class="w-full h-full"><rect width="100" height="100" fill="#e0f2fe"/><circle cx="50" cy="50" r="27" fill="#fff" stroke="#000" stroke-width="4"/><path d="M22 46 Q35 12 78 42 Q65 15 24 28 Z" fill="#1e293b"/><circle cx="39" cy="50" r="3.5" fill="#000"/><circle cx="61" cy="50" r="3.5" fill="#000"/><path d="M43 63 Q50 68 57 63" fill="none" stroke="#000" stroke-width="3"/></svg>`;
+            }
+            if (key === "ENEMY") {
+                return `<svg viewBox="0 0 120 120" class="w-full h-full"><path d="M60 22 Q45 5 35 18 Q50 25 60 22 Z" fill="#4ade80" stroke="#000" stroke-width="3"/><path d="M60 22 Q75 5 85 18 Q70 25 60 22 Z" fill="#4ade80" stroke="#000" stroke-width="3"/><ellipse cx="60" cy="68" rx="34" ry="38" fill="#d9a066" stroke="#000" stroke-width="4"/><circle cx="48" cy="62" r="4.5" fill="#000"/><circle cx="72" cy="62" r="4.5" fill="#000"/><path d="M52 75 Q60 82 68 75" fill="none" stroke="#000" stroke-width="3"/><ellipse cx="38" cy="70" rx="5" ry="3" fill="#ff9999"/><ellipse cx="82" cy="70" rx="5" ry="3" fill="#ff9999"/></svg>`;
+            }
+            return `<svg viewBox="0 0 100 100" class="w-full h-full"><rect width="100" height="100" fill="#27272a"/><circle cx="50" cy="42" r="20" fill="#e4e4e7" stroke="#000" stroke-width="4"/><path d="M22 92 Q50 62 78 92 Z" fill="#52525b" stroke="#000" stroke-width="4"/></svg>`;
+        }
+
+        /* -------------------------------------------------------
+           2. NORMALIZACIÓN DE DATOS DEL .JSON
+        ------------------------------------------------------- */
+        const DEFAULT_DATA = {
+            stage: { preset: "whitespace", customImg: "" },
+            map: {
+                playerStart: { x: 80, y: 200 },
+                endLevel: { enabled: true, x: 680, y: 190, w: 64, h: 64, target: "story", sprite: "" },
+                objects: []
+            },
+            party: [
+                {
+                    id: 1, name: "OMORI", maxHp: 120, maxJuice: 60, emotion: "NEUTRAL", sprite: "", sfx: "",
+                    skills: [{ name: "Apuñalar", power: 38, juice: 10, type: "attack" }]
+                }
+            ],
+            enemies: [
+                {
+                    id: 101, name: "SPROUT MOLE", maxHp: 220, emotion: "NEUTRAL", sprite: "", sfx: "",
+                    attacks: [{ name: "Placaje", damage: 22 }]
+                }
+            ],
+            dialogues: [
+                { speaker: "OMORI", text: "..." }
+            ],
+            bgm: { story: "", battle: "" }
+        };
+
+        function normalizeData(raw) {
+            const data = raw && typeof raw === "object" ? raw : {};
+            const stage = data.stage && typeof data.stage === "object"
+                ? { preset: data.stage.preset || "whitespace", customImg: data.stage.customImg || "" }
+                : { preset: "whitespace", customImg: "" };
+
+            const rawMap = data.map && typeof data.map === "object" ? data.map : {};
+            const map = {
+                playerStart: {
+                    x: Number(rawMap.playerStart?.x ?? 80),
+                    y: Number(rawMap.playerStart?.y ?? 200)
+                },
+                endLevel: {
+                    enabled: rawMap.endLevel?.enabled !== false,
+                    x: Number(rawMap.endLevel?.x ?? 680),
+                    y: Number(rawMap.endLevel?.y ?? 190),
+                    w: Math.max(20, Number(rawMap.endLevel?.w ?? 64)),
+                    h: Math.max(20, Number(rawMap.endLevel?.h ?? 64)),
+                    target: rawMap.endLevel?.target === "battle" ? "battle" : "story",
+                    sprite: rawMap.endLevel?.sprite || ""
+                },
+                objects: Array.isArray(rawMap.objects)
+                    ? rawMap.objects.map((o, i) => ({
+                        id: o.id ?? Date.now() + i,
+                        name: String(o.name || `Objeto ${i + 1}`),
+                        x: Number(o.x) || 0,
+                        y: Number(o.y) || 0,
+                        w: Math.max(16, Number(o.w) || 60),
+                        h: Math.max(16, Number(o.h) || 60),
+                        collide: Boolean(o.collide),
+                        sprite: o.sprite || ""
+                    }))
+                    : []
+            };
+
+            const party = Array.isArray(data.party) && data.party.length > 0
+                ? data.party.slice(0, 4).map((p, i) => ({
+                    id: p.id ?? Date.now() + i,
+                    name: String(p.name || `HÉROE ${i + 1}`),
+                    maxHp: Math.max(10, Number(p.maxHp) || 100),
+                    maxJuice: Math.max(0, Number(p.maxJuice) || 50),
+                    emotion: ["NEUTRAL", "FELIZ", "ENOJADO", "TRISTE"].includes(p.emotion) ? p.emotion : "NEUTRAL",
+                    sprite: p.sprite || "",
+                    sfx: p.sfx || "",
+                    skills: Array.isArray(p.skills)
+                        ? p.skills.map(s => ({
+                            name: String(s.name || "Habilidad"),
+                            power: Math.max(0, Number(s.power) || 0),
+                            juice: Math.max(0, Number(s.juice) || 0),
+                            type: s.type === "heal" ? "heal" : "attack"
+                        }))
+                        : []
+                }))
+                : JSON.parse(JSON.stringify(DEFAULT_DATA.party));
+
+            const enemies = Array.isArray(data.enemies) && data.enemies.length > 0
+                ? data.enemies.slice(0, 4).map((e, i) => ({
+                    id: e.id ?? Date.now() + 100 + i,
+                    name: String(e.name || `ENEMIGO ${i + 1}`),
+                    maxHp: Math.max(10, Number(e.maxHp) || 150),
+                    emotion: ["NEUTRAL", "FELIZ", "ENOJADO", "TRISTE"].includes(e.emotion) ? e.emotion : "NEUTRAL",
+                    sprite: e.sprite || "",
+                    sfx: e.sfx || "",
+                    attacks: Array.isArray(e.attacks) && e.attacks.length > 0
+                        ? e.attacks.map(a => ({
+                            name: String(a.name || "Placaje"),
+                            damage: Math.max(1, Number(a.damage) || 15)
+                        }))
+                        : [{ name: "Placaje", damage: 20 }]
+                }))
+                : JSON.parse(JSON.stringify(DEFAULT_DATA.enemies));
+
+            const dialogues = Array.isArray(data.dialogues) && data.dialogues.length > 0
+                ? data.dialogues.map(d => ({
+                    speaker: String(d.speaker || "OMORI"),
+                    text: String(d.text || "...")
+                }))
+                : JSON.parse(JSON.stringify(DEFAULT_DATA.dialogues));
+
+            const bgm = data.bgm && typeof data.bgm === "object"
+                ? { story: data.bgm.story || "", battle: data.bgm.battle || "" }
+                : { story: "", battle: "" };
+
+            return { stage, map, party, enemies, dialogues, bgm };
+        }
+
+        let appData = null;
+
+        /* -------------------------------------------------------
+           3. DETECCIÓN AUTOMÁTICA DE .JSON EN LA MISMA CARPETA
+        ------------------------------------------------------- */
+        async function detectJsonInFolder() {
+            const candidates = [];
+
+            // 1) Si se pasó por query string (?mod=archivo.json)
+            const params = new URLSearchParams(window.location.search);
+            if (params.get("mod")) candidates.push(params.get("mod"));
+
+            // 2) Intentar leer el listado de directorio (si el servidor local lo permite)
+            try {
+                const dirResp = await fetch("./", { cache: "no-store" });
+                if (dirResp.ok) {
+                    const htmlText = await dirResp.text();
+                    const matches = htmlText.match(/href="([^"]+\.json)"/gi) || [];
+                    for (const m of matches) {
+                        const file = m.replace(/href="/i, "").replace(/"$/, "");
+                        if (file && !candidates.includes(file)) {
+                            candidates.push(decodeURIComponent(file));
+                        }
+                    }
+                }
+            } catch (e) {}
+
+            // 3) Nombres comunes de respaldo en la misma carpeta
+            const fallbacks = ["game.json", "mod.json", "omori_mod.json", "data.json", "juego.json"];
+            for (const f of fallbacks) {
+                if (!candidates.includes(f)) candidates.push(f);
+            }
+
+            // Probar cada candidato hasta encontrar un JSON válido
+            for (const file of candidates) {
+                try {
+                    const resp = await fetch(file, { cache: "no-store" });
+                    if (resp.ok) {
+                        const json = await resp.json();
+                        if (json && typeof json === "object") {
+                            return { data: json, fileName: file };
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            return null;
+        }
+
+        function startGameWithData(rawData) {
+            appData = normalizeData(rawData);
+            const loader = document.getElementById("loader-overlay");
+            if (loader) loader.classList.add("hidden");
+            // Empieza directamente en el mapa/mundo del JSON detectado
+            switchMode("map");
+        }
+
+        function handleManualJson(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const parsed = JSON.parse(evt.target.result);
+                    startGameWithData(parsed);
+                } catch (err) {
+                    document.getElementById("loader-title").textContent = "ERROR DE ARCHIVO";
+                    document.getElementById("loader-msg").textContent = "El archivo seleccionado no es un .json válido.";
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = "";
+        }
+
+        /* -------------------------------------------------------
+           4. AUDIO
+        ------------------------------------------------------- */
+        let audioMuted = false;
+        let audioVolume = 0.5;
+        let currentBgm = null;
+        let audioCtx = null;
+
+        function getAudioCtx() {
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (Ctx) audioCtx = new Ctx();
+            }
+            if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+            return audioCtx;
+        }
+
+        function playRetroHitSfx(isEnemy = false) {
+            if (audioMuted) return;
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            try {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = isEnemy ? "sawtooth" : "square";
+                osc.frequency.setValueAtTime(isEnemy ? 170 : 300, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(isEnemy ? 50 : 80, ctx.currentTime + 0.14);
+                gain.gain.setValueAtTime(0.24 * audioVolume, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.15);
+            } catch (e) {}
+        }
+
+        function playAttackSfx(source, idx = 0) {
+            if (audioMuted || !appData) return;
+            const list = source === "enemy" ? appData.enemies : appData.party;
+            const sfxSrc = list[idx]?.sfx || "";
+            if (sfxSrc) {
+                try {
+                    const audio = new Audio(sfxSrc);
+                    audio.volume = audioVolume;
+                    audio.play().catch(() => playRetroHitSfx(source === "enemy"));
+                    return;
+                } catch (e) {}
+            }
+            playRetroHitSfx(source === "enemy");
+        }
+
+        function stopAllAudio() {
+            if (currentBgm) {
+                currentBgm.pause();
+                currentBgm.currentTime = 0;
+                currentBgm = null;
+            }
+        }
+
+        function playBgm(mode) {
+            stopAllAudio();
+            if (!appData) return;
+            const src = appData.bgm?.[mode] || "";
+            if (!src) return;
+            try {
+                currentBgm = new Audio(src);
+                currentBgm.loop = true;
+                currentBgm.volume = audioMuted ? 0 : audioVolume;
+                currentBgm.play().catch(() => {});
+            } catch (err) {}
+        }
+
+        // Desbloquear audio en la primera interacción del usuario
+        window.addEventListener("pointerdown", () => {
+            if (currentBgm && currentBgm.paused && !audioMuted) {
+                currentBgm.play().catch(() => {});
+            }
+        }, { once: true });
+        window.addEventListener("keydown", () => {
+            if (currentBgm && currentBgm.paused && !audioMuted) {
+                currentBgm.play().catch(() => {});
+            }
+        }, { once: true });
+
+        /* -------------------------------------------------------
+           5. NAVEGACIÓN INTERNA (MAPA -> HISTORIA -> BATALLA)
+        ------------------------------------------------------- */
+        let currentMode = "map";
+
+        function switchMode(mode) {
+            currentMode = mode;
+            ["map", "story", "battle"].forEach(m => {
+                document.getElementById(`mode-${m}`).classList.toggle("hidden", m !== mode);
+            });
+
+            if (mode !== "map") stopMapLoop();
+
+            if (mode === "map") {
+                playBgm("story");
+                startMapMode();
+            } else if (mode === "story") {
+                playBgm("story");
+                startStoryMode();
+            } else if (mode === "battle") {
+                playBgm("battle");
+                startBattle();
+            }
+        }
+
+        function applyStageStyle(element) {
+            if (!element || !appData) return;
+            element.classList.remove("bg-whitespace", "bg-vastforest", "bg-playground", "bg-psychedelic");
+            element.style.backgroundImage = "";
+
+            if (appData.stage.preset === "custom" && appData.stage.customImg) {
+                element.style.backgroundImage = `url('${appData.stage.customImg}')`;
+                element.style.backgroundSize = "cover";
+                element.style.backgroundPosition = "center";
+            } else {
+                const classMap = {
+                    whitespace: "bg-whitespace",
+                    vastforest: "bg-vastforest",
+                    playground: "bg-playground",
+                    psychedelic: "bg-psychedelic"
+                };
+                element.classList.add(classMap[appData.stage.preset] || "bg-whitespace");
+            }
+        }
+
+        /* -------------------------------------------------------
+           6. MODO MAPA / EXPLORACIÓN
+        ------------------------------------------------------- */
+        const mapState = {
+            x: 80,
+            y: 200,
+            size: 44,
+            speed: 3.4,
+            keys: { up: false, down: false, left: false, right: false },
+            rafId: null,
+            triggered: false
+        };
+
+        function setVirtualKey(dir, active) {
+            mapState.keys[dir] = active;
+        }
+
+        function rectsOverlap(a, b) {
+            return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+        }
+
+        function startMapMode() {
+            applyStageStyle(document.getElementById("map-viewport"));
+            mapState.x = Math.max(0, Math.min(MAP_LOGICAL_W - mapState.size, appData.map.playerStart.x));
+            mapState.y = Math.max(0, Math.min(MAP_LOGICAL_H - mapState.size, appData.map.playerStart.y));
+            mapState.keys = { up: false, down: false, left: false, right: false };
+            mapState.triggered = false;
+
+            const hint = document.getElementById("map-end-hint");
+            if (hint) {
+                if (appData.map.endLevel.enabled) {
+                    const dest = appData.map.endLevel.target === "battle" ? "¡Batalla!" : "Diálogo";
+                    hint.textContent = `Meta (END): lleva a ${dest}`;
+                } else {
+                    hint.textContent = "";
+                }
+            }
+
+            renderMapWorld();
+            stopMapLoop();
+            mapState.rafId = requestAnimationFrame(mapLoop);
+        }
+
+        function stopMapLoop() {
+            if (mapState.rafId !== null) {
+                cancelAnimationFrame(mapState.rafId);
+                mapState.rafId = null;
+            }
+        }
+
+        function renderMapWorld() {
+            const world = document.getElementById("map-world");
+            if (!world) return;
+            const px = (v) => (v / MAP_LOGICAL_W) * 100;
+            const py = (v) => (v / MAP_LOGICAL_H) * 100;
+
+            let html = "";
+            appData.map.objects.forEach(o => {
+                const style = o.sprite
+                    ? ""
+                    : (o.collide
+                        ? "border-2 border-red-400 bg-red-900/60"
+                        : "border-2 border-sky-400/70 bg-sky-900/35 border-dashed");
+                html += `<div class="absolute ${style} flex items-center justify-center overflow-hidden"
+                    style="left:${px(o.x)}%; top:${py(o.y)}%; width:${px(o.w)}%; height:${py(o.h)}%; z-index:${o.collide ? 10 : 2};">
+                    ${o.sprite
+                        ? `<img src="${o.sprite}" alt="${escapeHtml(o.name)}" class="w-full h-full object-contain">`
+                        : `<span class="text-xs px-1 bg-black/60 truncate">${escapeHtml(o.name)}</span>`}
+                </div>`;
+            });
+
+            if (appData.map.endLevel.enabled) {
+                const e = appData.map.endLevel;
+                html += `<div class="absolute flex items-center justify-center animate-float ${e.sprite ? "" : "border-4 border-yellow-300 bg-yellow-400/40"}"
+                    style="left:${px(e.x)}%; top:${py(e.y)}%; width:${px(e.w)}%; height:${py(e.h)}%; z-index: 8;">
+                    ${e.sprite
+                        ? `<img src="${e.sprite}" alt="End Level" class="w-full h-full object-contain">`
+                        : `<span class="text-sm font-bold text-black bg-yellow-300 px-1.5 border border-black">END</span>`}
+                </div>`;
+            }
+
+            const lead = appData.party[0];
+            html += `<div id="map-player-el" class="absolute border-2 border-white bg-black shadow-lg overflow-hidden"
+                style="left:${px(mapState.x)}%; top:${py(mapState.y)}%; width:${px(mapState.size)}%; height:${py(mapState.size)}%; z-index: 20;">
+                ${lead?.sprite ? `<img src="${lead.sprite}" alt="${escapeHtml(lead.name)}" class="w-full h-full object-cover">` : getDefaultSVG(lead?.name || "OMORI")}
+            </div>`;
+
+            world.innerHTML = html;
+        }
+
+        function mapLoop() {
+            if (currentMode !== "map" || mapState.triggered) return;
+
+            let dx = 0;
+            let dy = 0;
+            if (mapState.keys.left) dx -= mapState.speed;
+            if (mapState.keys.right) dx += mapState.speed;
+            if (mapState.keys.up) dy -= mapState.speed;
+            if (mapState.keys.down) dy += mapState.speed;
+
+            if (dx !== 0 && dy !== 0) {
+                dx *= 0.7071;
+                dy *= 0.7071;
+            }
+
+            const solids = appData.map.objects.filter(o => o.collide);
+
+            let nextX = Math.max(0, Math.min(MAP_LOGICAL_W - mapState.size, mapState.x + dx));
+            const boxX = { x: nextX, y: mapState.y, w: mapState.size, h: mapState.size };
+            if (!solids.some(s => rectsOverlap(boxX, s))) {
+                mapState.x = nextX;
+            }
+
+            let nextY = Math.max(0, Math.min(MAP_LOGICAL_H - mapState.size, mapState.y + dy));
+            const boxY = { x: mapState.x, y: nextY, w: mapState.size, h: mapState.size };
+            if (!solids.some(s => rectsOverlap(boxY, s))) {
+                mapState.y = nextY;
+            }
+
+            const playerEl = document.getElementById("map-player-el");
+            if (playerEl) {
+                playerEl.style.left = `${(mapState.x / MAP_LOGICAL_W) * 100}%`;
+                playerEl.style.top = `${(mapState.y / MAP_LOGICAL_H) * 100}%`;
+            }
+
+            if (appData.map.endLevel.enabled) {
+                const playerBox = { x: mapState.x, y: mapState.y, w: mapState.size, h: mapState.size };
+                if (rectsOverlap(playerBox, appData.map.endLevel)) {
+                    mapState.triggered = true;
+                    stopMapLoop();
+                    switchMode(appData.map.endLevel.target === "battle" ? "battle" : "story");
+                    return;
+                }
+            }
+
+            mapState.rafId = requestAnimationFrame(mapLoop);
+        }
+
+        document.addEventListener("keydown", function(e) {
+            if (!appData) return;
+            if (currentMode === "map") {
+                const k = e.key.toLowerCase();
+                if (k === "arrowup" || k === "w") { mapState.keys.up = true; e.preventDefault(); }
+                if (k === "arrowdown" || k === "s") { mapState.keys.down = true; e.preventDefault(); }
+                if (k === "arrowleft" || k === "a") { mapState.keys.left = true; e.preventDefault(); }
+                if (k === "arrowright" || k === "d") { mapState.keys.right = true; e.preventDefault(); }
+            } else if (currentMode === "story") {
+                if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    advanceDialogue();
+                }
+            }
+        });
+
+        document.addEventListener("keyup", function(e) {
+            const k = e.key.toLowerCase();
+            if (k === "arrowup" || k === "w") mapState.keys.up = false;
+            if (k === "arrowdown" || k === "s") mapState.keys.down = false;
+            if (k === "arrowleft" || k === "a") mapState.keys.left = false;
+            if (k === "arrowright" || k === "d") mapState.keys.right = false;
+        });
+
+        /* -------------------------------------------------------
+           7. MODO HISTORIA / DIÁLOGOS
+        ------------------------------------------------------- */
+        let currentDialogueIdx = 0;
+        let typingInterval = null;
+        let isTyping = false;
+
+        function startStoryMode() {
+            applyStageStyle(document.getElementById("mode-story"));
+            document.getElementById("story-characters-row").innerHTML = appData.party.map(c => `
+                <div class="w-20 h-20 sm:w-28 sm:h-28 border-4 border-white bg-black/80 shadow-lg overflow-hidden flex items-center justify-center">
+                    ${c.sprite ? `<img src="${c.sprite}" class="w-full h-full object-cover">` : getDefaultSVG(c.name)}
+                </div>
+            `).join("");
+            document.getElementById("story-enemy-spot").innerHTML = appData.enemies.map(e => `
+                <div class="w-24 h-24 sm:w-32 sm:h-32 flex items-center justify-center">
+                    ${e.sprite ? `<img src="${e.sprite}" class="max-w-full max-h-full object-contain">` : getDefaultSVG("ENEMY")}
+                </div>
+            `).join("");
+            currentDialogueIdx = 0;
+            document.getElementById("story-battle-cta").classList.add("hidden");
+            showDialogueLine(0);
+        }
+
+        function showDialogueLine(idx) {
+            const line = appData.dialogues[idx];
+            if (!line) return;
+            document.getElementById("story-speaker-box").textContent = line.speaker;
+            document.getElementById("story-progress").textContent = `${idx + 1} / ${appData.dialogues.length}`;
+
+            const speakerUpper = line.speaker.toUpperCase();
+            const charMatch = appData.party.find(c => c.name.toUpperCase() === speakerUpper);
+            const enemyMatch = appData.enemies.find(e => e.name.toUpperCase() === speakerUpper);
+            const portrait = document.getElementById("story-portrait");
+
+            if (charMatch) {
+                portrait.innerHTML = charMatch.sprite ? `<img src="${charMatch.sprite}" class="w-full h-full object-cover">` : getDefaultSVG(charMatch.name);
+            } else if (enemyMatch) {
+                portrait.innerHTML = enemyMatch.sprite ? `<img src="${enemyMatch.sprite}" class="max-w-full max-h-full object-contain">` : getDefaultSVG("ENEMY");
+            } else {
+                portrait.innerHTML = getDefaultSVG("OTHER");
+            }
+
+            const textEl = document.getElementById("story-text");
+            clearInterval(typingInterval);
+            textEl.textContent = "";
+            isTyping = true;
+            let i = 0;
+            typingInterval = setInterval(() => {
+                textEl.textContent += line.text.charAt(i);
+                i++;
+                if (i >= line.text.length) {
+                    clearInterval(typingInterval);
+                    isTyping = false;
+                }
+            }, 22);
+        }
+
+        function advanceDialogue() {
+            const line = appData.dialogues[currentDialogueIdx];
+            if (!line) return;
+            if (isTyping) {
+                clearInterval(typingInterval);
+                document.getElementById("story-text").textContent = line.text;
+                isTyping = false;
+                return;
+            }
+            if (currentDialogueIdx < appData.dialogues.length - 1) {
+                currentDialogueIdx++;
+                showDialogueLine(currentDialogueIdx);
+            } else {
+                document.getElementById("story-battle-cta").classList.remove("hidden");
+            }
+        }
+
+        /* -------------------------------------------------------
+           8. MODO BATALLA
+        ------------------------------------------------------- */
+        const battleState = {
+            party: [], enemies: [], phase: "planning", activeIdx: 0,
+            queuedActions: [], pendingAction: null, highlightedEnemyIdx: -1, guarding: []
+        };
+
+        function getEmotionMultiplier(attackerEmo, defenderEmo) {
+            if ((attackerEmo === "FELIZ" && defenderEmo === "ENOJADO") || (attackerEmo === "ENOJADO" && defenderEmo === "TRISTE") || (attackerEmo === "TRISTE" && defenderEmo === "FELIZ")) {
+                return { mult: 1.25, msg: " ¡Ventaja emocional (+25%)!" };
+            }
+            if ((attackerEmo === "ENOJADO" && defenderEmo === "FELIZ") || (attackerEmo === "TRISTE" && defenderEmo === "ENOJADO") || (attackerEmo === "FELIZ" && defenderEmo === "TRISTE")) {
+                return { mult: 0.75, msg: " Desventaja emocional (-25%)." };
+            }
+            return { mult: 1.0, msg: "" };
+        }
+
+        function setBattleLog(msg) {
+            const logEl = document.getElementById("battle-log");
+            if (logEl) logEl.textContent = msg;
+        }
+
+        function spawnPopup(containerId, text, color = "#ff4769") {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            const pop = document.createElement("div");
+            pop.className = "damage-popup";
+            pop.style.color = color;
+            pop.textContent = text;
+            container.appendChild(pop);
+            setTimeout(() => pop.remove(), 950);
+        }
+
+        function shakeScreen() {
+            const arena = document.getElementById("battle-arena");
+            if (!arena) return;
+            arena.classList.remove("animate-shake");
+            void arena.offsetWidth;
+            arena.classList.add("animate-shake");
+        }
+
+        function getAlivePartyIndices() { return battleState.party.map((c, i) => (c.hp > 0 ? i : -1)).filter(i => i !== -1); }
+        function getAliveEnemyIndices() { return battleState.enemies.map((e, i) => (e.hp > 0 ? i : -1)).filter(i => i !== -1); }
+
+        function startBattle() {
+            applyStageStyle(document.getElementById("mode-battle"));
+            battleState.party = appData.party.map(c => ({ ...JSON.parse(JSON.stringify(c)), hp: c.maxHp, juice: c.maxJuice }));
+            battleState.enemies = appData.enemies.map(e => ({ ...JSON.parse(JSON.stringify(e)), hp: e.maxHp }));
+            battleState.phase = "planning";
+            battleState.queuedActions = battleState.party.map(() => null);
+            battleState.guarding = battleState.party.map(() => false);
+            battleState.pendingAction = null;
+            battleState.highlightedEnemyIdx = -1;
+            battleState.activeIdx = 0;
+
+            document.getElementById("battle-result-overlay").classList.add("hidden");
+            closeSubMenus();
+            setBattleLog(`¡Apareció: ${battleState.enemies.map(e => e.name).join(", ")}! Elige las acciones del grupo.`);
+            updateBattleUI();
+        }
+
+        function updateBattleUI() {
+            const selectingTarget = battleState.phase === "planning" && battleState.pendingAction !== null;
+            const enemiesRow = document.getElementById("battle-enemies-row");
+            enemiesRow.innerHTML = battleState.enemies.map((e, eIdx) => {
+                const isDead = e.hp <= 0;
+                const hpPct = Math.max(0, (e.hp / e.maxHp) * 100);
+                const isTargeted = selectingTarget && !isDead && battleState.highlightedEnemyIdx === eIdx;
+                return `
+                    <div id="battle-enemy-slot-${eIdx}"
+                         onclick="${selectingTarget && !isDead ? `confirmTargetEnemy(${eIdx})` : ""}"
+                         onmouseenter="${selectingTarget && !isDead ? `highlightEnemy(${eIdx})` : ""}"
+                         class="flex flex-col items-center p-2 rounded transition-all ${isDead ? "opacity-20 grayscale pointer-events-none" : ""} ${selectingTarget && !isDead ? "enemy-card-selectable" : ""} ${isTargeted ? "enemy-targeted" : ""}">
+                        <div class="h-6 text-yellow-300 text-2xl leading-none">${isTargeted ? "▼" : ""}</div>
+                        <div class="omori-box px-3 py-1 mb-2 min-w-[160px] sm:min-w-[200px] text-center">
+                            <div class="flex items-center justify-center gap-1.5 mb-1">
+                                <span class="text-lg font-bold truncate">${escapeHtml(e.name)}</span>
+                                <span class="px-1.5 text-xs font-bold emo-badge-${e.emotion}">${e.emotion}</span>
+                            </div>
+                            <div class="w-full h-4 bg-zinc-900 border-2 border-white relative overflow-hidden">
+                                <div class="h-full bg-[#ff4769] transition-all duration-300" style="width:${hpPct}%"></div>
+                                <span class="absolute inset-0 flex items-center justify-center text-xs font-bold">${Math.max(0, e.hp)} / ${e.maxHp}</span>
+                            </div>
+                        </div>
+                        <div id="battle-enemy-sprite-${eIdx}" class="relative w-28 h-28 sm:w-36 sm:h-36 flex items-center justify-center animate-float">
+                            ${e.sprite ? `<img src="${e.sprite}" class="max-w-full max-h-full object-contain">` : getDefaultSVG("ENEMY")}
+                        </div>
+                    </div>`;
+            }).join("");
+
+            const phaseBadge = document.getElementById("battle-phase-badge");
+            if (battleState.phase === "planning") {
+                phaseBadge.textContent = "FASE: PLANIFICACIÓN";
+                phaseBadge.className = "text-sm px-2.5 py-0.5 bg-black border-2 border-white text-sky-300";
+            } else if (battleState.phase === "executing") {
+                phaseBadge.textContent = "FASE: EJECUTANDO ATAQUES";
+                phaseBadge.className = "text-sm px-2.5 py-0.5 bg-black border-2 border-white text-yellow-300";
+            } else if (battleState.phase === "enemy") {
+                phaseBadge.textContent = "TURNO ENEMIGO";
+                phaseBadge.className = "text-sm px-2.5 py-0.5 bg-black border-2 border-white text-red-400";
+            } else {
+                phaseBadge.textContent = "COMBATE FINALIZADO";
+                phaseBadge.className = "text-sm px-2.5 py-0.5 bg-black border-2 border-white text-zinc-300";
+            }
+
+            const activeChar = battleState.party[battleState.activeIdx];
+            document.getElementById("active-char-name").textContent = activeChar ? activeChar.name : "-";
+
+            const aliveIndices = getAlivePartyIndices();
+            const chosenCount = aliveIndices.filter(i => battleState.queuedActions[i] !== null).length;
+            const posInAlive = aliveIndices.indexOf(battleState.activeIdx);
+            document.getElementById("prev-player-btn").classList.toggle("hidden", !(battleState.phase === "planning" && posInAlive > 0));
+            document.getElementById("queue-progress-text").textContent = battleState.phase === "planning" ? `Acciones listas: ${chosenCount} / ${aliveIndices.length}` : "";
+
+            const menuEl = document.getElementById("battle-menu-container");
+            menuEl.classList.toggle("opacity-50", battleState.phase !== "planning");
+            menuEl.classList.toggle("pointer-events-none", battleState.phase !== "planning");
+
+            const cardsEl = document.getElementById("battle-party-cards");
+            cardsEl.innerHTML = battleState.party.map((c, idx) => {
+                const isTurn = battleState.phase === "planning" && idx === battleState.activeIdx;
+                const isDead = c.hp <= 0;
+                const hpPct = Math.max(0, (c.hp / c.maxHp) * 100);
+                const jPct = c.maxJuice > 0 ? Math.max(0, (c.juice / c.maxJuice) * 100) : 0;
+                const queued = battleState.queuedActions[idx];
+                return `
+                    <div id="battle-party-card-${idx}" class="relative border-4 p-2 transition-all emo-${c.emotion} ${isTurn ? "ring-4 ring-white scale-[1.02]" : ""} ${isDead ? "opacity-35 grayscale" : ""}">
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                            <span class="font-bold text-lg truncate">${escapeHtml(c.name)}</span>
+                            <span class="px-1.5 text-xs font-bold emo-badge-${c.emotion}">${c.emotion}</span>
+                        </div>
+                        <div class="flex gap-2 items-center">
+                            <div class="w-12 h-12 sm:w-14 sm:h-14 border-2 border-white bg-black flex-shrink-0 overflow-hidden flex items-center justify-center">
+                                ${c.sprite ? `<img src="${c.sprite}" class="w-full h-full object-cover">` : getDefaultSVG(c.name)}
+                            </div>
+                            <div class="flex-1 space-y-1 text-xs min-w-0">
+                                <div><div class="flex justify-between"><span>HP</span><span>${Math.max(0, c.hp)}/${c.maxHp}</span></div><div class="w-full h-3 bg-black border border-white"><div class="h-full bg-[#ff4769] transition-all duration-300" style="width:${hpPct}%"></div></div></div>
+                                <div><div class="flex justify-between"><span>JUICE</span><span>${c.juice}/${c.maxJuice}</span></div><div class="w-full h-3 bg-black border border-white"><div class="h-full bg-[#38bdf8] transition-all duration-300" style="width:${jPct}%"></div></div></div>
+                            </div>
+                        </div>
+                        <div class="mt-1.5 text-[11px] truncate px-1 py-0.5 bg-black/75 border border-zinc-600 text-center ${queued ? "text-yellow-300" : "text-zinc-400"}">
+                            ${isDead ? "DERROTADO" : (queued ? `✓ ${escapeHtml(queued.label)}` : (isTurn ? "Eligiendo..." : "En espera"))}
+                        </div>
+                    </div>`;
+            }).join("");
+        }
+
+        function closeSubMenus() {
+            document.getElementById("action-main-menu").classList.remove("hidden");
+            document.getElementById("action-skills-menu").classList.add("hidden");
+            document.getElementById("action-emotion-menu").classList.add("hidden");
+            document.getElementById("action-target-menu").classList.add("hidden");
+        }
+        function openSkillsMenu() {
+            if (battleState.phase !== "planning") return;
+            const c = battleState.party[battleState.activeIdx];
+            if (!c) return;
+            const grid = document.getElementById("skills-buttons-grid");
+            grid.innerHTML = c.skills.length === 0
+                ? `<p class="text-zinc-400 text-sm col-span-full">Sin habilidades.</p>`
+                : c.skills.map((s, sIdx) => `
+                    <button onclick="selectPlayerSkill(${sIdx})" ${c.juice < s.juice ? "disabled" : ""} class="omori-btn py-1.5 px-2.5 text-base flex justify-between items-center gap-2">
+                        <span class="truncate">${escapeHtml(s.name)}</span>
+                        <span class="text-xs text-sky-300 flex-shrink-0">${s.juice}J · ${s.type === "heal" ? "Cura" : "Ataque"}</span>
+                    </button>`).join("");
+            document.getElementById("action-main-menu").classList.add("hidden");
+            document.getElementById("action-skills-menu").classList.remove("hidden");
+        }
+        function selectPlayerSkill(sIdx) {
+            if (battleState.phase !== "planning") return;
+            const c = battleState.party[battleState.activeIdx];
+            const s = c?.skills[sIdx];
+            if (!s || c.juice < s.juice) return;
+            if (s.type === "heal") queuePlayerAction({ kind: "skill", skillIdx: sIdx });
+            else startTargetSelection({ kind: "skill", skillIdx: sIdx });
+        }
+        function openEmotionMenu() {
+            if (battleState.phase !== "planning") return;
+            document.getElementById("action-main-menu").classList.add("hidden");
+            document.getElementById("action-emotion-menu").classList.remove("hidden");
+        }
+        function startTargetSelection(action) {
+            if (battleState.phase !== "planning") return;
+            const aliveEnemies = getAliveEnemyIndices();
+            if (aliveEnemies.length === 0) return;
+            battleState.pendingAction = action;
+            battleState.highlightedEnemyIdx = aliveEnemies[0];
+            document.getElementById("target-buttons-grid").innerHTML = aliveEnemies.map(eIdx => `
+                <button onclick="confirmTargetEnemy(${eIdx})" onmouseenter="highlightEnemy(${eIdx})" class="omori-btn py-1.5 px-3 text-base flex justify-between items-center gap-2">
+                    <span class="truncate">${escapeHtml(battleState.enemies[eIdx].name)}</span>
+                    <span class="text-xs text-red-300">${Math.max(0, battleState.enemies[eIdx].hp)} HP</span>
+                </button>`).join("");
+            document.getElementById("action-main-menu").classList.add("hidden");
+            document.getElementById("action-skills-menu").classList.add("hidden");
+            document.getElementById("action-emotion-menu").classList.add("hidden");
+            document.getElementById("action-target-menu").classList.remove("hidden");
+            updateBattleUI();
+        }
+        function highlightEnemy(eIdx) { battleState.highlightedEnemyIdx = eIdx; updateBattleUI(); }
+        function cancelTargetSelection() { battleState.pendingAction = null; battleState.highlightedEnemyIdx = -1; closeSubMenus(); updateBattleUI(); }
+        function confirmTargetEnemy(eIdx) {
+            if (!battleState.pendingAction) return;
+            const action = { ...battleState.pendingAction, targetIdx: eIdx };
+            battleState.pendingAction = null;
+            battleState.highlightedEnemyIdx = -1;
+            queuePlayerAction(action);
+        }
+        function buildActionLabel(char, action) {
+            if (action.kind === "attack") return `ATACA → ${battleState.enemies[action.targetIdx]?.name || "Enemigo"}`;
+            if (action.kind === "skill") {
+                const s = char.skills[action.skillIdx];
+                if (!s) return "HABILIDAD";
+                return s.type === "heal" ? `CURA: ${s.name}` : `${s.name} → ${battleState.enemies[action.targetIdx]?.name || "Enemigo"}`;
+            }
+            if (action.kind === "emotion") return `EMOCIÓN: ${action.emotion}`;
+            return "GUARDAR";
+        }
+        function queuePlayerAction(action) {
+            if (battleState.phase !== "planning") return;
+            const char = battleState.party[battleState.activeIdx];
+            if (!char) return;
+            action.label = buildActionLabel(char, action);
+            battleState.queuedActions[battleState.activeIdx] = action;
+            closeSubMenus();
+            const aliveIndices = getAlivePartyIndices();
+            const currentPos = aliveIndices.indexOf(battleState.activeIdx);
+            if (currentPos < aliveIndices.length - 1) {
+                battleState.activeIdx = aliveIndices[currentPos + 1];
+                setBattleLog(`Ahora elige la acción de ${battleState.party[battleState.activeIdx].name}.`);
+                updateBattleUI();
+            } else {
+                battleState.phase = "executing";
+                updateBattleUI();
+                executeQueuedPlayerActions();
+            }
+        }
+        function goBackPreviousPlayer() {
+            if (battleState.phase !== "planning") return;
+            const aliveIndices = getAlivePartyIndices();
+            const currentPos = aliveIndices.indexOf(battleState.activeIdx);
+            if (currentPos > 0) {
+                const prevIdx = aliveIndices[currentPos - 1];
+                battleState.queuedActions[prevIdx] = null;
+                battleState.activeIdx = prevIdx;
+                battleState.pendingAction = null;
+                battleState.highlightedEnemyIdx = -1;
+                closeSubMenus();
+                setBattleLog(`Cambiando la acción de ${battleState.party[prevIdx].name}.`);
+                updateBattleUI();
+            }
+        }
+        async function executeQueuedPlayerActions() {
+            try {
+                battleState.guarding = battleState.party.map(() => false);
+                setBattleLog("¡El grupo ejecuta sus acciones!");
+                await delay(450);
+                for (let i = 0; i < battleState.party.length; i++) {
+                    const c = battleState.party[i];
+                    const action = battleState.queuedActions[i];
+                    if (!c || c.hp <= 0 || !action) continue;
+                    if (getAliveEnemyIndices().length === 0) { endBattle(true); return; }
+                    if (action.kind === "guard") {
+                        battleState.guarding[i] = true;
+                        setBattleLog(`${c.name} se puso en guardia.`);
+                        updateBattleUI();
+                        await delay(650);
+                        continue;
+                    }
+                    if (action.kind === "emotion") {
+                        c.emotion = action.emotion;
+                        setBattleLog(`¡${c.name} ahora se siente ${action.emotion}!`);
+                        updateBattleUI();
+                        await delay(650);
+                        continue;
+                    }
+                    if (action.kind === "skill") {
+                        const s = c.skills[action.skillIdx];
+                        if (!s || c.juice < s.juice) { await delay(400); continue; }
+                        c.juice -= s.juice;
+                        if (s.type === "heal") {
+                            battleState.party.forEach((m, mIdx) => {
+                                if (m.hp > 0) { m.hp = Math.min(m.maxHp, m.hp + s.power); spawnPopup(`battle-party-card-${mIdx}`, `+${s.power}`, "#4ade80"); }
+                            });
+                            setBattleLog(`¡${c.name} usó ${s.name}!`);
+                            updateBattleUI();
+                            await delay(750);
+                            continue;
+                        }
+                        const aliveEnemies = getAliveEnemyIndices();
+                        const targetIdx = (typeof action.targetIdx === "number" && battleState.enemies[action.targetIdx]?.hp > 0) ? action.targetIdx : aliveEnemies[0];
+                        const enemy = battleState.enemies[targetIdx];
+                        if (!enemy) continue;
+                        playAttackSfx("party", i);
+                        const res = getEmotionMultiplier(c.emotion, enemy.emotion);
+                        const dmg = Math.max(1, Math.round(s.power * res.mult));
+                        enemy.hp = Math.max(0, enemy.hp - dmg);
+                        setBattleLog(`¡${c.name} usó ${s.name} contra ${enemy.name} por ${dmg}!${res.msg}`);
+                        spawnPopup(`battle-enemy-sprite-${targetIdx}`, `-${dmg}`, "#facc15");
+                        shakeScreen();
+                        updateBattleUI();
+                        await delay(750);
+                        continue;
+                    }
+                    const aliveEnemies = getAliveEnemyIndices();
+                    const targetIdx = (typeof action.targetIdx === "number" && battleState.enemies[action.targetIdx]?.hp > 0) ? action.targetIdx : aliveEnemies[0];
+                    const enemy = battleState.enemies[targetIdx];
+                    if (!enemy) continue;
+                    playAttackSfx("party", i);
+                    const res = getEmotionMultiplier(c.emotion, enemy.emotion);
+                    const dmg = Math.max(1, Math.round((20 + Math.floor(Math.random() * 11)) * res.mult));
+                    enemy.hp = Math.max(0, enemy.hp - dmg);
+                    setBattleLog(`${c.name} ataca a ${enemy.name} por ${dmg}.${res.msg}`);
+                    spawnPopup(`battle-enemy-sprite-${targetIdx}`, `-${dmg}`, "#ff4769");
+                    shakeScreen();
+                    updateBattleUI();
+                    await delay(750);
+                }
+                if (getAliveEnemyIndices().length === 0) { endBattle(true); return; }
+                battleState.phase = "enemy";
+                updateBattleUI();
+                await executeEnemyTurns();
+            } catch (err) { recoverToPlanning(); }
+        }
+        async function executeEnemyTurns() {
+            try {
+                const aliveEnemies = getAliveEnemyIndices();
+                if (aliveEnemies.length === 0) { endBattle(true); return; }
+                setBattleLog("¡Turno de los enemigos!");
+                await delay(500);
+                for (let k = 0; k < aliveEnemies.length; k++) {
+                    const eIdx = aliveEnemies[k];
+                    const enemy = battleState.enemies[eIdx];
+                    if (!enemy || enemy.hp <= 0) continue;
+                    const alivePlayers = getAlivePartyIndices();
+                    if (alivePlayers.length === 0) { endBattle(false); return; }
+                    const targetIdx = alivePlayers[Math.floor(Math.random() * alivePlayers.length)];
+                    const target = battleState.party[targetIdx];
+                    const atk = enemy.attacks[Math.floor(Math.random() * enemy.attacks.length)] || { name: "Placaje", damage: 20 };
+                    playAttackSfx("enemy", eIdx);
+                    const res = getEmotionMultiplier(enemy.emotion, target.emotion);
+                    let dmg = Math.max(1, Math.round(atk.damage * res.mult));
+                    if (battleState.guarding[targetIdx]) dmg = Math.max(1, Math.round(dmg * 0.5));
+                    target.hp = Math.max(0, target.hp - dmg);
+                    setBattleLog(`¡${enemy.name} usó ${atk.name} contra ${target.name} por ${dmg}!${res.msg}`);
+                    spawnPopup(`battle-party-card-${targetIdx}`, `-${dmg}`, "#ff4769");
+                    shakeScreen();
+                    updateBattleUI();
+                    await delay(750);
+                    if (getAlivePartyIndices().length === 0) { endBattle(false); return; }
+                }
+                recoverToPlanning();
+            } catch (err) { recoverToPlanning(); }
+        }
+        function recoverToPlanning() {
+            const alivePlayers = getAlivePartyIndices();
+            if (alivePlayers.length === 0) { endBattle(false); return; }
+            if (getAliveEnemyIndices().length === 0) { endBattle(true); return; }
+            battleState.phase = "planning";
+            battleState.queuedActions = battleState.party.map(() => null);
+            battleState.guarding = battleState.party.map(() => false);
+            battleState.pendingAction = null;
+            battleState.highlightedEnemyIdx = -1;
+            battleState.activeIdx = alivePlayers[0];
+            closeSubMenus();
+            setBattleLog(`Nuevo turno. Elige la acción de ${battleState.party[battleState.activeIdx].name}.`);
+            updateBattleUI();
+        }
+        function endBattle(victory) {
+            battleState.phase = "ended";
+            const overlay = document.getElementById("battle-result-overlay");
+            const title = document.getElementById("battle-result-title");
+            const sub = document.getElementById("battle-result-sub");
+            if (victory) {
+                title.textContent = "¡VICTORIA!";
+                title.className = "text-5xl sm:text-7xl font-bold tracking-widest animate-bounce text-yellow-300";
+                sub.textContent = "El grupo ha derrotado a todos los enemigos.";
+            } else {
+                title.textContent = "DERROTA...";
+                title.className = "text-5xl sm:text-7xl font-bold tracking-widest text-red-500";
+                sub.textContent = "Todo el grupo ha caído en combate.";
+            }
+            overlay.classList.remove("hidden");
+            updateBattleUI();
+        }
+
+        /* -------------------------------------------------------
+           9. INICIO AUTOMÁTICO
+        ------------------------------------------------------- */
+        window.addEventListener("load", async () => {
+            const found = await detectJsonInFolder();
+            if (found && found.data) {
+                startGameWithData(found.data);
+            } else {
+                document.getElementById("loader-title").textContent = "NO SE ENCONTRÓ .JSON";
+                document.getElementById("loader-msg").textContent = "No se pudo detectar automáticamente un archivo .json en esta carpeta.";
+                document.getElementById("loader-manual").classList.remove("hidden");
+            }
+        });
+    </script>
+</body>
+</html>
